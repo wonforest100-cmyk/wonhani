@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>원하니 주문 안내</title>
+<style>
+html,body{margin:0;background:transparent}
+body{font-family:'Pretendard','Noto Sans KR','Malgun Gothic',sans-serif;color:#2A2A28;word-break:keep-all}
+.box{background:#EEF5F1;border-radius:16px;padding:18px 20px}
+.org{font-size:13px;color:#4E7F71}
+h1{margin:2px 0 10px;font-size:24px;color:#2E4F46;display:flex;align-items:center;gap:8px}
+h1 i{display:inline-block;width:16px;height:16px;border:3px solid #4E7F71;border-radius:50%}
+ul{list-style:none;margin:0 0 12px;padding:0;font-size:15px;line-height:1.7}
+ul b{color:#2E4F46}
+.acct{background:#fff;border-radius:12px;padding:10px 14px;font-size:14px;color:#6F6B64;margin-bottom:12px}
+.acct b{display:block;font-size:18px;color:#2E4F46;letter-spacing:.02em;user-select:all}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+.head h1{margin-bottom:0}
+.cnt{background:#fff;border-radius:12px;padding:6px 14px;font-size:13.5px;color:#4E7F71;text-align:right;line-height:1.3}
+.cnt b{display:block;font-size:28px;color:#2E4F46}
+.foot{text-align:right}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#2E4F46;color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+a.btn:hover{background:#244038}
+a.btn:focus-visible{outline:3px solid #8FC3B2;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="head">
+    <div><div class="org">원불교 청소년국 · 원기 112년 학생법회책</div>
+    <h1><i></i>원하니 주문 접수</h1></div>
+    <div class="cnt" aria-live="polite">지금까지 주문된 수량<b><span id="cnt">…</span><span id="unit"></span></b></div>
+  </div>
+  <ul>
+    <li><b>주문 마감 12월 11일(금)</b></li>
+    <li>학생용 <b>권당 15,000원</b> · 지도자용 진행안 PDF 함께 드림</li>
+    <li><b>4권 이상 배송비 무료</b> (4권 미만은 배송비 3,700원)</li>
+    <li>주문서를 보내신 뒤 입금하시면 주문이 확정됩니다 · 입금자명은 교당명으로</li>
+  </ul>
+  <div class="acct">입금 계좌 · 예금주 (재)원불교<b>우체국 400846-01-004688</b></div>
+  <div class="foot">
+    <a class="btn" id="go" href="#" target="_blank" rel="noopener">주문하러 가기</a>
+  </div>
+</div>
+<script>
+const ORDER_URL = 'https://wonforest100-cmyk.github.io/wonhani/';   // 주문 페이지(index.html)를 올린 주소
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzgS7iGmiQmL2QCiL4nqPimg6n8nDg5WlgcnGLbd46jz8UJVlnHIKjTb4mWj9UZtAmg/exec';
+const $ = id => document.getElementById(id);
+$('go').href = ORDER_URL;
+function jsonp(url){
+  return new Promise((ok, no) => {
+    const cb = '_wh' + Date.now() + Math.floor(Math.random() * 1e4);
+    const sc = document.createElement('script');
+    const t = setTimeout(() => { cleanup(); no(new Error('timeout')); }, 6000);
+    function cleanup(){ clearTimeout(t); delete window[cb]; sc.remove(); }
+    window[cb] = d => { cleanup(); ok(d); };
+    sc.onload = () => setTimeout(() => { if (window[cb]) { cleanup(); no(new Error('no callback')); } }, 300);
+    sc.onerror = () => { cleanup(); no(new Error('error')); };
+    sc.src = url + '&callback=' + cb;
+    document.head.appendChild(sc);
+  });
+}
+async function viaJsonp(){ const j = await jsonp(SCRIPT_URL + '?action=count&t=' + Date.now()); if (j.total === undefined) throw 0; return +j.total || 0; }
+async function viaFetch(){ const r = await fetch(SCRIPT_URL + '?action=count&t=' + Date.now(), {credentials: 'omit'}); const j = await r.json(); if (j.total === undefined) throw 0; return +j.total || 0; }
+async function load(){
+  for (const f of [viaJsonp, viaFetch, viaJsonp]) { try { const n = await f(); $('cnt').textContent = n.toLocaleString('ko-KR'); $('unit').textContent = '권'; return; } catch(e){} }
+  $('cnt').textContent = '집계 중'; setTimeout(load, 30000);
+}
+load();
+setInterval(load, 120000);
+</script>
+</body>
+</html>
